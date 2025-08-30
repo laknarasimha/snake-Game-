@@ -1,0 +1,83 @@
+// Get the canvas element
+const canvas = document.getElementById("renderCanvas");
+
+// Create Babylon engine
+const engine = new BABYLON.Engine(canvas, true);
+
+// Create a scene
+const scene = new BABYLON.Scene(engine);
+
+// Add a camera to view the scene
+const camera = new BABYLON.ArcRotateCamera("camera", Math.PI / 2, Math.PI / 4, 20, BABYLON.Vector3.Zero(), scene);
+camera.attachControl(canvas, true);
+
+// Add light to the scene
+const light = new BABYLON.HemisphericLight("light", new BABYLON.Vector3(1, 1, 0), scene);
+
+// Create boundary (arena walls)
+const ground = BABYLON.MeshBuilder.CreateBox("ground", {width: 20, height: 20, depth: 20}, scene);
+ground.material = new BABYLON.StandardMaterial("groundMat", scene);
+ground.material.alpha = 0.1; // transparent cube to see inside
+
+// Snake head
+let snakeHead = BABYLON.MeshBuilder.CreateSphere("head", {diameter: 1}, scene);
+snakeHead.position.z = 0;
+snakeHead.position.x = 0;
+snakeHead.position.y = 0;
+
+// Snake body array
+let snakeBody = [];
+
+// Food
+let food = BABYLON.MeshBuilder.CreateSphere("food", {diameter: 0.5}, scene);
+food.material = new BABYLON.StandardMaterial("foodMat", scene);
+food.material.diffuseColor = new BABYLON.Color3(1, 0, 0); // red color
+food.position = new BABYLON.Vector3(3, 0, 3);
+
+// Movement variables
+let direction = new BABYLON.Vector3(0, 0, 0.1); // forward movement
+let speed = 0.1;
+
+// Keyboard controls
+window.addEventListener("keydown", (event) => {
+  switch(event.key) {
+    case "w": direction = new BABYLON.Vector3(0, 0, 0.1); break;  // forward
+    case "s": direction = new BABYLON.Vector3(0, 0, -0.1); break; // backward
+    case "a": direction = new BABYLON.Vector3(-0.1, 0, 0); break; // left
+    case "d": direction = new BABYLON.Vector3(0.1, 0, 0); break;  // right
+    case "q": direction = new BABYLON.Vector3(0, 0.1, 0); break;  // up
+    case "e": direction = new BABYLON.Vector3(0, -0.1, 0); break; // down
+  }
+});
+
+// Game loop
+engine.runRenderLoop(() => {
+  // Move snake head
+  snakeHead.position.addInPlace(direction);
+
+  // Check collision with food
+  if (snakeHead.intersectsMesh(food, false)) {
+    food.position = new BABYLON.Vector3(
+      (Math.random() * 18) - 9, 
+      (Math.random() * 18) - 9, 
+      (Math.random() * 18) - 9
+    );
+    let segment = BABYLON.MeshBuilder.CreateSphere("segment", {diameter: 0.8}, scene);
+    snakeBody.push(segment);
+  }
+
+  // Move body segments
+  for (let i = snakeBody.length - 1; i >= 1; i--) {
+    snakeBody[i].position.copyFrom(snakeBody[i-1].position);
+  }
+  if (snakeBody.length > 0) {
+    snakeBody[0].position.copyFrom(snakeHead.position);
+  }
+
+  scene.render();
+});
+
+// Resize window
+window.addEventListener("resize", () => {
+  engine.resize();
+});
